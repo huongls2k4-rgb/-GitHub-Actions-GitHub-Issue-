@@ -82,6 +82,9 @@ def main():
     summary = []
     if title is not None:
         label = model.predict(title)
+        if output_path := os.getenv("GITHUB_OUTPUT"):
+            with open(output_path, "a", encoding="utf-8") as output:
+                output.write(f"label={label}\n")
         summary.extend(["## Issue 標題分類", f"<pre>{html.escape(title)}</pre>", f"**建議標籤**：{label}"])
         print(f"建議標籤：{label}")
     if args.evaluate:
