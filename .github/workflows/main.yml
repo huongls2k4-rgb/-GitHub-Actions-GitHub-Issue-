@@ -12,6 +12,11 @@ on:
 
 permissions:
   contents: read
+  issues: write
+
+concurrency:
+  group: ai-intake-${{ github.event.issue.number || github.run_id }}
+  cancel-in-progress: false
 
 jobs:
   classify:
@@ -21,6 +26,31 @@ jobs:
         with:
           persist-credentials: false
       - name: 預測標籤與評估模型
+        id: prediction
         env:
           ISSUE_TITLE: ${{ github.event.issue.title || inputs.title }}
         run: python3 classify.py --evaluate
+      - name: 通知團隊並回覆 Issue
+        if: github.event_name == 'issues'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          ISSUE: ${{ github.event.issue.number }}
+          LABEL: ${{ steps.prediction.outputs.label }}
+          TEAM: ${{ vars.AI_REVIEWERS }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          marker='<!-- ai-issue-classifier:prediction -->'
+          route="repos/$REPO/issues"
+          comment_ids=$(gh api --paginate "$route/$ISSUE/comments?per_page=100" --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- ai-issue-classifier:prediction -->"))) | .id')
+          existing=${comment_ids%%$'\n'*}
+          body=$(printf '%s\n**AI 分類建議：%s**\n\n請團隊成員確認這個分類。' "$marker" "$LABEL")
+          if [[ -n "$TEAM" ]]; then
+            body+=$'\n\n通知對象：'"$TEAM"
+          fi
+          if [[ -n "$existing" ]]; then
+            gh api --silent --method PATCH "$route/comments/$existing" -f body="$body"
+          else
+            gh api --silent --method POST "$route/$ISSUE/comments" -f body="$body"
+          fi
