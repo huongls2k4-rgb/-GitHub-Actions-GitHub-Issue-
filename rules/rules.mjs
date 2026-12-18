@@ -351,3 +351,19 @@ export function lookup(title){
 function reply([id,topic,name,body,aliases,source=handbook]){
  return {topic,ref:id,answer:body+'\n依據：'+source+'，'+id+'（'+name+'）。'};
 }
+
+// Qwen draft summaries, checked against the exact source text before publication.
+// A changed article automatically invalidates its reviewed summary.
+const reviewed = new Map([
+ ['為維護宿舍環境清潔及住宿安寧，嚴禁在宿舍飼養寵物，以防滋生病菌及影響住宿生作息。','宿舍禁止飼養寵物，因此也不能在宿舍養貓。'],
+ ['學生不得修習上課時間互相衝突之科目，如經發覺，須於規定期限內辦理重新選課，否則衝堂各科目概予註銷。','兩門課的時間衝突時，要在規定期限內重新選課；逾期未處理，衝堂的各科目都會被註銷。'],
+ ['本校學生自二年級起，得依「本校學生修讀雙主修實施辦法」規定，修讀本校或他校雙主修，其辦法另訂之，並報教育部備查。','大一還不能修讀雙主修。從二年級起，學生可依學校的雙主修實施辦法修讀本校或他校雙主修。']
+]);
+export function reviewedGuide(result) {
+  return result.ref && reviewed.get(result.answer.split('\n依據：')[0]);
+}
+export function publicReply(question) {
+  const result=lookup(question);
+  const guide=reviewedGuide(result);
+  return guide ? {...result,answer:result.answer+'\n\nAI 白話解說（已核對）\n'+guide} : result;
+}

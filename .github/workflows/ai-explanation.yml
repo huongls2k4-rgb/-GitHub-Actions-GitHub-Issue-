@@ -1,0 +1,26 @@
+name: Qwen 校規白話解說
+on:
+  workflow_dispatch:
+    inputs:
+      question:
+        description: 輸入公開的校規問題
+        required: true
+        default: 我現在是大一，可以申請雙主修嗎？
+permissions:
+  contents: read
+jobs:
+  explain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --prefix ai
+      - name: 查詢條文並執行 Qwen 推論
+        env:
+          QUESTION: ${{ inputs.question }}
+        run: node ai/ask.mjs "$QUESTION"
