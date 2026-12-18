@@ -26,7 +26,7 @@ jobs:
         with:
           persist-credentials: false
       - name: 核對學則、宿舍條文與待確認案例
-        run: node --test tests/rules.test.mjs
+        run: node --test tests/*.test.mjs
       - name: 查詢問題
         if: github.event_name == 'issues' || github.event_name == 'workflow_dispatch'
         env:
